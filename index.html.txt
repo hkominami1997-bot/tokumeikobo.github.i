@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>箱開け＆ガチャ効率 自動計算ダッシュボード</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Meiryo', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              950: '#0a0f1c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+    .tab-panel { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 antialiased">
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">箱開け＆ガチャ効率 自動計算ダッシュボード</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">12/20時点データ準拠・小数点第8位精度・初期値÷10仮設定対応</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="precisionToggle" type="button"
+          class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border border-indigo-200 dark:border-indigo-800 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer">
+          表示: <span id="precisionLabel">丸め</span>
+        </button>
+        <button id="themeToggle" type="button" aria-label="テーマ切替"
+          class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+          <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4タブナビゲーション -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav class="flex gap-1.5 overflow-x-auto pb-2.5 pt-1" role="tablist" aria-label="計算セクション">
+        <button data-tab="box" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+          1. 箱開け効率＆ランキング
+        </button>
+        <button data-tab="pointGacha" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+          2. ポイントガチャ（銀コ）
+        </button>
+        <button data-tab="shardGacha" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+          3. かけらガチャ（単独）
+        </button>
+        <button data-tab="clanBubble" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+          4. クランガチャ＆バブルガチャ
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- 全体共通コントロールパネル -->
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- 初期値モード（÷10仮設定 / 元単位） -->
+        <div class="space-y-1.5">
+          <span class="block text-xs font-semibold text-slate-600 dark:text-slate-300">初期値プリセット（二重減衰防止）</span>
+          <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <button id="initDiv10Btn" type="button" class="toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">÷10 仮設定</button>
+            <button id="initRawBtn" type="button" class="toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">元単位</button>
+          </div>
+        </div>
+
+        <!-- 星粒売却レート（分子 / 分母） -->
+        <div class="space-y-1.5">
+          <span class="block text-xs font-semibold text-amber-600 dark:text-amber-400">
+            星粒売却レート（分子 / 分母）
+          </span>
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1">
+              <input id="starSellNumInput" type="number" min="0" step="0.1" value="8" aria-label="売却星粒数"
+                class="w-full rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50/50 dark:bg-amber-950/20 px-2.5 py-2 pr-8 text-sm font-bold text-amber-700 dark:text-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 tabular-nums" />
+              <span class="absolute right-2 top-2 text-[10px] text-amber-600/80 dark:text-amber-400/80">星粒</span>
+            </div>
+            <span class="text-sm font-bold text-slate-400">/</span>
+            <div class="relative flex-1">
+              <input id="starSellDenInput" type="number" min="1" step="100" value="1500" aria-label="売却基準スコア"
+                class="w-full rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50/50 dark:bg-amber-950/20 px-2.5 py-2 pr-9 text-sm font-bold text-amber-700 dark:text-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500 tabular-nums" />
+              <span class="absolute right-1.5 top-2.5 text-[9px] text-amber-600/80 dark:text-amber-400/80">スコア</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- かけらガチャ再循環条件 -->
+        <div class="space-y-1.5">
+          <span class="block text-xs font-semibold text-slate-600 dark:text-slate-300">かけらガチャ ポイント加味</span>
+          <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <button id="sgPtYesBtn" type="button" class="toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">加味する</button>
+            <button id="sgPtNoBtn" type="button" class="toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">加味しない</button>
+          </div>
+        </div>
+
+        <!-- ポイントガチャ引き方 -->
+        <div class="space-y-1.5">
+          <span class="block text-xs font-semibold text-slate-600 dark:text-slate-300">ポイントガチャ引き方</span>
+          <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <button id="pg10Btn" type="button" class="toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">10連（12回分）</button>
+            <button id="pg1Btn" type="button" class="toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">単発</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+        <div>1かけら換算（8桁）: <span id="globalShardValue" class="font-bold text-indigo-600 dark:text-indigo-400">-</span> スコア</div>
+        <div>銀コガチャ期待値（8桁）: <span id="globalPgValue" class="font-bold text-emerald-600 dark:text-emerald-400">-</span> かけら/回</div>
+        <div>売却レート（8桁）: <span id="globalSellRate" class="font-bold text-amber-600 dark:text-amber-400">-</span> 星粒/スコア</div>
+        <div class="text-[11px] text-slate-400">※内部計算は常に元仕様（10人割り等）を保持し、初期値÷10は入力欄の仮設定のみに適用</div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- タブ1: 箱開け効率＆ランキング（星粒/ギフト売却項目なし）       -->
+    <!-- ============================================================ -->
+    <section id="tab-box" class="tab-panel space-y-5">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="ownerPreInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">下積みスコア（入力可・初期÷10）</label>
+              <button id="ownerPreResetBtn" type="button"
+                class="px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                リセット
+              </button>
+            </div>
+            <div class="relative">
+              <input id="ownerPreInput" type="number" min="0" step="500" value="5000"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 pr-14 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+              <span class="absolute right-3 top-2 text-xs text-slate-400">スコア</span>
+            </div>
+            <div class="flex flex-wrap gap-1 pt-0.5" aria-label="下積みプリセット">
+              <button type="button" data-pre-preset="5000" class="pre-preset-btn px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 cursor-pointer tabular-nums">5,000 (÷10初期)</button>
+              <button type="button" data-pre-preset="50000" class="pre-preset-btn px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer tabular-nums">50,000 (通常)</button>
+              <button type="button" data-pre-preset="200000" class="pre-preset-btn px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer tabular-nums">200,000 (割引)</button>
+              <button type="button" data-pre-preset="0" class="pre-preset-btn px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer tabular-nums">0</button>
+            </div>
+            <p id="ownerPreHelper" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums leading-snug">-</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="baseScoreInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">基準スコア（初期÷10）</label>
+            <div class="relative">
+              <input id="baseScoreInput" type="number" min="1" step="100" value="1500"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+              <span class="absolute right-3 top-2 text-xs text-slate-400">スコア</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="block text-xs font-semibold text-slate-600 dark:text-slate-300">選択箱の計算モード</span>
+            <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <button id="calcModeMaxBtn" type="button" class="toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">最大到達-下積み</button>
+              <button id="calcModeSumBtn" type="button" class="toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">合計スコア基準</button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="block text-xs font-semibold text-slate-600 dark:text-slate-300">箱のフレーム・アイコン</span>
+            <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <button id="crushYesBtn" type="button" class="toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">砕く</button>
+              <button id="crushNoBtn" type="button" class="toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">砕かない</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 取得箱（1〜8）任意選択＆プリセット -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">取得する箱（1〜8）を選択（変則対応）</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-preset="1,2,3,4,5" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 cursor-pointer">1-5</button>
+              <button data-preset="1,2,3,4,5,6" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 cursor-pointer">1-6</button>
+              <button data-preset="1,2,3,4,5,6,7" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 cursor-pointer">1-7</button>
+              <button data-preset="1,2,3,4,5,6,7,8" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 cursor-pointer">1-8（全選択）</button>
+              <button data-preset="6,7" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 cursor-pointer">6と7のみ</button>
+              <button data-preset="7,8" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 cursor-pointer">7と8のみ</button>
+              <button data-preset="6,7,8" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 cursor-pointer">6と7と8</button>
+            </div>
+          </div>
+          <div id="boxCheckboxes" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- カスタム選択箱の試算カード（売却項目なし） -->
+      <div class="rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold text-indigo-800 dark:text-indigo-300">
+            選択箱の試算（<span id="customBoxLabel">-</span> / 下積み入力: <span id="customOwnerPreLabel">-</span>）
+          </h2>
+          <span id="customModeLabel" class="text-[11px] text-slate-500 dark:text-slate-400">-</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 tabular-nums">
+          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+            <p class="text-[11px] text-slate-500">ゲスト負担(10人割)</p>
+            <p id="customGuestCost" class="text-base font-extrabold mt-0.5">-</p>
+          </div>
+          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+            <p class="text-[11px] text-slate-500">直接銀コイン</p>
+            <p id="customCoin" class="text-base font-extrabold mt-0.5">-</p>
+          </div>
+          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+            <p class="text-[11px] text-slate-500">直接ギフト</p>
+            <p id="customScore" class="text-base font-extrabold mt-0.5">-</p>
+          </div>
+          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+            <p class="text-[11px] text-slate-500">回収率 r</p>
+            <p id="customRate" class="text-base font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">-</p>
+          </div>
+          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+            <p class="text-[11px] text-slate-500">直接星粒</p>
+            <p id="customStar" class="text-base font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">-</p>
+          </div>
+          <div class="rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 p-3">
+            <p class="text-[11px] text-indigo-600 dark:text-indigo-400">無限星粒効率</p>
+            <p id="customInfEff" class="text-base font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5">-</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ランキングテーブル（基準：通常50,000 / 下積み200,000を参照） -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">星粒効率ランキング（基準参照：通常 50,000 / 下積み 200,000）</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">15,000スコア基準の無限等比級数で順位表示・銀コインとギフトは別扱い</p>
+          </div>
+          <span id="kpiTopBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+            1位: -
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                <th class="py-3 px-4 font-semibold">順位</th>
+                <th class="py-3 px-4 font-semibold">プラン / 区分</th>
+                <th class="py-3 px-4 font-semibold text-right">ゲスト負担</th>
+                <th class="py-3 px-4 font-semibold text-right">銀コイン計</th>
+                <th class="py-3 px-4 font-semibold text-right">ギフト計</th>
+                <th class="py-3 px-4 font-semibold text-right">箱かけら</th>
+                <th class="py-3 px-4 font-semibold text-right">回収率 r</th>
+                <th class="py-3 px-4 font-semibold text-right">直接星粒</th>
+                <th class="py-3 px-4 font-semibold text-right">無限星粒効率</th>
+                <th class="py-3 px-4 font-semibold w-28">効率バー</th>
+              </tr>
+            </thead>
+            <tbody id="rankingTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 箱1〜8 単体期待値＆ガチャ券一覧 -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-sm sm:text-base font-bold">各箱（1〜8）単体期待値＆ガチャ券一覧（計算除外対象あり）</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                <th class="py-3 px-4 font-semibold">箱</th>
+                <th class="py-3 px-4 font-semibold text-right">必要スコア</th>
+                <th class="py-3 px-4 font-semibold text-right">変動枠</th>
+                <th class="py-3 px-4 font-semibold text-right">固定銀コ</th>
+                <th class="py-3 px-4 font-semibold text-right">銀コ計</th>
+                <th class="py-3 px-4 font-semibold text-right">ギフト計</th>
+                <th class="py-3 px-4 font-semibold text-right">砕きかけら</th>
+                <th class="py-3 px-4 font-semibold text-right">星粒計</th>
+                <th class="py-3 px-4 font-semibold">ガチャ券（計算外）</th>
+              </tr>
+            </thead>
+            <tbody id="boxDetailTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- タブ2: ポイントガチャ（銀コガチャ）＋ 所持かけら合算          -->
+    <!-- ============================================================ -->
+    <section id="tab-pointGacha" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">ポイントガチャ＋所持かけら 合算計算</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">1回: 15,000pt / 10連: 150,000pt / 100連: 1,500,000pt</p>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label for="pgSimPoints" class="block text-xs font-semibold mb-1">所持ポイント（銀コイン）</label>
+              <input id="pgSimPoints" type="number" min="0" step="15000" value="150000"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+            </div>
+            <div>
+              <label for="pgSimOwnShards" class="block text-xs font-semibold mb-1 text-indigo-600 dark:text-indigo-400">所持かけら（合算対象）</label>
+              <input id="pgSimOwnShards" type="number" min="0" step="1" value="0"
+                class="w-full rounded-xl border border-indigo-300 dark:border-indigo-700/70 bg-indigo-50/40 dark:bg-indigo-950/20 px-3 py-2 text-sm font-bold text-indigo-700 dark:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 text-xs flex justify-between tabular-nums">
+            <span class="text-slate-500">ポイントから引ける回数</span>
+            <span id="pgPullsCount" class="font-bold">10 回</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">ポイント由来＋所持かけら</p>
+              <h3 class="text-base font-bold mt-0.5">合算かけら数</h3>
+            </div>
+            <div class="mt-4 space-y-2 text-xs tabular-nums">
+              <div class="flex justify-between">
+                <span class="text-slate-500">ポイントガチャ獲得期待値</span>
+                <span id="pgEarnedShards" class="font-semibold text-emerald-600 dark:text-emerald-400">-</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">所持かけら</span>
+                <span id="pgOwnShardsDisp" class="font-semibold text-indigo-600 dark:text-indigo-400">-</span>
+              </div>
+              <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between text-lg font-extrabold">
+                <span>合計かけら</span>
+                <span id="pgTotalShards">-</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-gradient-to-br from-indigo-50/80 to-white dark:from-indigo-950/40 dark:to-slate-900 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <p class="text-xs font-medium text-indigo-600 dark:text-indigo-400">合算かけらから算出</p>
+              <h3 class="text-base font-bold mt-0.5">最終スコア期待値 ＆ 星粒売却</h3>
+            </div>
+            <div class="mt-4 space-y-2.5 tabular-nums">
+              <div class="flex justify-between items-baseline">
+                <span class="text-xs text-slate-600 dark:text-slate-300">最終スコア期待値</span>
+                <span id="pgFinalScore" class="text-xl font-extrabold text-indigo-600 dark:text-indigo-400">-</span>
+              </div>
+              <div class="pt-2.5 border-t border-indigo-200/70 dark:border-indigo-800/60 flex justify-between items-baseline">
+                <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">星粒売却時の数値</span>
+                <span id="pgFinalStarSell" class="text-xl font-extrabold text-amber-600 dark:text-amber-400">-</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 tabular-nums">
+        <div class="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-slate-900 p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">10連ガチャ（400回ループ・12回分進行）</p>
+            <p class="text-[11px] text-slate-500">抽選 6.30622000 ＋ 天井 0.39000000</p>
+          </div>
+          <p id="pg10Total" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">-</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">単発ガチャ（400回ループ・1回分進行）</p>
+            <p class="text-[11px] text-slate-500">抽選 6.30622000 ＋ 天井 0.32500000</p>
+          </div>
+          <p id="pg1Total" class="text-lg font-extrabold text-slate-700 dark:text-slate-200">-</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- タブ3: かけらガチャ（単独）                                   -->
+    <!-- ============================================================ -->
+    <section id="tab-shardGacha" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">かけらガチャ（単独・1回8かけら）</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">天井なし・無限等比級数 E = S / (1 - r)</p>
+          </div>
+          <div>
+            <label for="sgSimShards" class="block text-xs font-semibold mb-1">所持かけら数</label>
+            <input id="sgSimShards" type="number" min="0" step="8" value="800"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+          </div>
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-xs tabular-nums">
+            <div class="flex justify-between">
+              <span class="text-slate-500">S（1かけら直接スコア）</span>
+              <span id="sgSVal" class="font-semibold">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">戻り率 r</span>
+              <span id="sgRVal" class="font-semibold">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">1かけら期待値</span>
+              <span id="sgUnitVal" class="font-bold text-indigo-600 dark:text-indigo-400">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 tabular-nums">
+          <div class="rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <p class="text-xs font-medium text-indigo-600 dark:text-indigo-400">無限等比級数による算出</p>
+              <h3 class="text-base font-bold mt-0.5">スコア期待値</h3>
+            </div>
+            <p id="sgTotalScore" class="text-2xl sm:text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-4">-</p>
+          </div>
+          <div class="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <p class="text-xs font-medium text-amber-600 dark:text-amber-400">売却レート適用</p>
+              <h3 class="text-base font-bold mt-0.5">星粒売却時の数値</h3>
+            </div>
+            <p id="sgStarSell" class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-4">-</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3パターンの8桁基準値比較 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 tabular-nums">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">ポイント加味なし</p>
+          <p class="text-lg font-extrabold mt-1">101.17183605</p>
+          <p class="text-[11px] text-slate-400">スコア / かけら</p>
+        </div>
+        <div class="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">ポイント加味あり（10連基準）</p>
+          <p class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">135.51226681</p>
+          <p class="text-[11px] text-slate-400">スコア / かけら</p>
+        </div>
+        <div class="rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">ポイント加味あり（単発基準）</p>
+          <p class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">135.07136988</p>
+          <p class="text-[11px] text-slate-400">スコア / かけら</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- タブ4: クランガチャ＆バブルガチャ（統合ページ）               -->
+    <!-- ============================================================ -->
+    <section id="tab-clanBubble" class="tab-panel hidden space-y-5">
+      <div class="rounded-xl border border-amber-300/70 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/30 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+        <strong>注意（循環二重計上）：</strong>かけらガチャのポイント加味値（135.51226681）にはすでに銀コガチャ循環が織り込まれています。クラン・バブルの分解かけらにそのまま適用すると上振れしやすい点にご注意ください。
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- クランガチャ -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold">クランガチャ</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">直接 1054.68700000 ＋ かけら 0.65042000/回</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 tabular-nums">
+              1回＝<span id="clanUnitVal">-</span>
+            </span>
+          </div>
+          <div>
+            <label for="clanPullsInput" class="block text-xs font-semibold mb-1">クランガチャ回数</label>
+            <input id="clanPullsInput" type="number" min="0" step="1" value="10"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+          </div>
+          <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs tabular-nums">
+            <div class="flex justify-between">
+              <span class="text-slate-500">クラン資金期待値</span>
+              <span id="clanFundVal" class="font-semibold">-</span>
+            </div>
+            <div class="flex justify-between items-baseline">
+              <span class="font-semibold">合計スコア期待値</span>
+              <span id="clanScoreVal" class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">-</span>
+            </div>
+            <div class="flex justify-between items-baseline">
+              <span class="font-semibold text-amber-600 dark:text-amber-400">星粒売却時の数値</span>
+              <span id="clanStarSellVal" class="text-lg font-extrabold text-amber-600 dark:text-amber-400">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- バブルガチャ -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold">バブルガチャ</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">直接 767.40500000 ＋ かけら 28.51464000/回</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 tabular-nums">
+              1回＝<span id="bubbleUnitVal">-</span>
+            </span>
+          </div>
+          <div>
+            <label for="bubblePullsInput" class="block text-xs font-semibold mb-1">バブルガチャ回数</label>
+            <input id="bubblePullsInput" type="number" min="0" step="1" value="10"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums" />
+          </div>
+          <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs tabular-nums">
+            <div class="flex justify-between">
+              <span class="text-slate-500">直接スコア / 分解換算</span>
+              <span id="bubbleBreakdownVal" class="font-semibold">-</span>
+            </div>
+            <div class="flex justify-between items-baseline">
+              <span class="font-semibold">合計スコア期待値</span>
+              <span id="bubbleScoreVal" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">-</span>
+            </div>
+            <div class="flex justify-between items-baseline">
+              <span class="font-semibold text-amber-600 dark:text-amber-400">星粒売却時の数値</span>
+              <span id="bubbleStarSellVal" class="text-lg font-extrabold text-amber-600 dark:text-amber-400">-</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 合算サマリー（クラン＋バブル） -->
+      <div class="rounded-2xl border-2 border-indigo-400/60 dark:border-indigo-500/50 bg-gradient-to-r from-indigo-50 via-white to-amber-50/70 dark:from-indigo-950/50 dark:via-slate-900 dark:to-amber-950/30 p-5 sm:p-6 shadow-md">
+        <h3 class="text-base sm:text-lg font-extrabold tracking-tight mb-4">合算サマリー（クランガチャ ＋ バブルガチャ）</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 tabular-nums">
+          <div class="rounded-xl bg-white/80 dark:bg-slate-800/70 border border-indigo-200/70 dark:border-indigo-800/60 p-4">
+            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">クラン＋バブル 合計スコア</p>
+            <p id="cbCombinedScore" class="mt-1 text-2xl sm:text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">-</p>
+          </div>
+          <div class="rounded-xl bg-white/80 dark:bg-slate-800/70 border border-amber-200/70 dark:border-amber-800/60 p-4">
+            <p class="text-xs font-semibold text-amber-600 dark:text-amber-400">星粒売却時の合計数値</p>
+            <p id="cbCombinedStarSell" class="mt-1 text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400">-</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-[11px] text-slate-400 dark:text-slate-500">
+    箱開け＆ガチャ効率 自動計算ダッシュボード（12/20時点データ準拠・小数点第8位精度・ブラウザ内完結）
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. データ定義（12/20時点・小数点8桁精度）
+    // =========================================================================
+    const BOX_DATA = [
+      { box: 1, reqScore: 1000, rolls: 1, fixedCoin: 100, tickets: '-', items: [
+        { type: 'coin', prob: 60, value: 270 }, { type: 'coin', prob: 40, value: 450 }
+      ]},
+      { box: 2, reqScore: 6000, rolls: 2, fixedCoin: 200, tickets: '-', items: [
+        { type: 'coin', prob: 35, value: 640 }, { type: 'score', prob: 54.5, value: 25 }, { type: 'score', prob: 9.5, value: 125 }
+      ]},
+      { box: 3, reqScore: 50000, rolls: 3, fixedCoin: 500, tickets: '初級1枚(0.2%)', items: [
+        { type: 'coin', prob: 35, value: 2500 }, { type: 'score', prob: 40, value: 25 }, { type: 'score', prob: 20.4, value: 125 },
+        { type: 'shard', prob: 0.5, value: 5 }, { type: 'shard', prob: 0.15, value: 4 }, { type: 'star', prob: 0.75, value: 30 }
+      ]},
+      { box: 4, reqScore: 100000, rolls: 4, fixedCoin: 2000, tickets: '初級1枚(0.6%)', items: [
+        { type: 'coin', prob: 35, value: 4000 }, { type: 'score', prob: 31, value: 125 }, { type: 'score', prob: 17.8, value: 2500 },
+        { type: 'shard', prob: 1.3, value: 8 }, { type: 'shard', prob: 1, value: 5 }, { type: 'shard', prob: 0.5, value: 4 },
+        { type: 'star', prob: 3.25, value: 40 }
+      ]},
+      { box: 5, reqScore: 200000, rolls: 5, fixedCoin: 3000, tickets: '中級1枚(0.25%)', items: [
+        { type: 'coin', prob: 35, value: 6700 }, { type: 'score', prob: 14.9, value: 5000 }, { type: 'score', prob: 35.5, value: 2500 },
+        { type: 'shard', prob: 0.6, value: 21 }, { type: 'star', prob: 1.55, value: 80 }, { type: 'shard', prob: 1, value: 8 }
+      ]},
+      { box: 6, reqScore: 500000, rolls: 6, fixedCoin: 10000, tickets: '中級1枚(0.5%)/10枚(0.02%)', items: [
+        { type: 'coin', prob: 22, value: 20000 }, { type: 'score', prob: 28, value: 5000 }, { type: 'score', prob: 37.5, value: 2500 },
+        { type: 'shard', prob: 1.5, value: 16 }, { type: 'shard', prob: 0.2, value: 94 }, { type: 'shard', prob: 1.2, value: 8 },
+        { type: 'star', prob: 1.5, value: 120 }, { type: 'star', prob: 0.01, value: 1200 }
+      ]},
+      { box: 7, reqScore: 800000, rolls: 7, fixedCoin: 15000, tickets: '上級1枚(0.3%)/10枚(0.03%)', items: [
+        { type: 'coin', prob: 30, value: 30000 }, { type: 'score', prob: 15, value: 5000 }, { type: 'score', prob: 33.2, value: 2500 },
+        { type: 'shard', prob: 1.7, value: 16 }, { type: 'shard', prob: 1.1, value: 13 }, { type: 'shard', prob: 0.5, value: 94 },
+        { type: 'star', prob: 3.5, value: 200 }, { type: 'star', prob: 0.01, value: 2000 }
+      ]},
+      { box: 8, reqScore: 1200000, rolls: 8, fixedCoin: 20000, tickets: '上級1枚(0.5%)/10枚(0.05%)', items: [
+        { type: 'coin', prob: 25, value: 40000 }, { type: 'score', prob: 20, value: 5000 }, { type: 'score', prob: 32.74, value: 2500 },
+        { type: 'shard', prob: 2, value: 13 }, { type: 'shard', prob: 1, value: 94 },
+        { type: 'star', prob: 3.5, value: 360 }, { type: 'star', prob: 0.01, value: 3600 }
+      ]}
+    ];
+
+    const BOX_PLANS = [
+      { id: '1-5-normal', label: '1-5', mode: '通常', maxBox: 5, ownerPre: 50000 },
+      { id: '1-6-normal', label: '1-6', mode: '通常', maxBox: 6, ownerPre: 50000 },
+      { id: '1-7-normal', label: '1-7', mode: '通常', maxBox: 7, ownerPre: 50000 },
+      { id: '1-8-normal', label: '1-8', mode: '通常', maxBox: 8, ownerPre: 50000 },
+      { id: '1-6-sub', label: '1-6', mode: '下積み', maxBox: 6, ownerPre: 200000 },
+      { id: '1-7-sub', label: '1-7', mode: '下積み', maxBox: 7, ownerPre: 200000 },
+      { id: '1-8-sub', label: '1-8', mode: '下積み', maxBox: 8, ownerPre: 200000 }
+    ];
+
+    const POINT_GACHA_COST = 15000;
+    const POINT_GACHA_BASE_SHARD = 6.30622;
+    const POINT_GACHA_BONUS_SUM = 130;
+
+    const SHARD_GACHA_COST = 8;
+    const SHARD_GACHA_DIRECT_SCORE = 720.75;
+    const SHARD_GACHA_DIRECT_SHARD = 0.876;
+    const SHARD_GACHA_DIRECT_COIN = 4044;
+
+    const BUBBLE_DIRECT_SCORE = 767.405;
+    const BUBBLE_DIRECT_SHARD = 28.51464;
+
+    const CLAN_DIRECT_SCORE = 1054.687;
+    const CLAN_DIRECT_SHARD = 0.65042;
+    const CLAN_DIRECT_FUND = 11.636;
+
+    // =========================================================================
+    // 2. アプリ状態（初期値÷10仮設定）
+    // =========================================================================
+    const state = {
+      initDiv10: true,
+      show8Digits: false,
+      starSellNum: 8,
+      starSellDen: 1500,
+      baseScore: 1500,
+      ownerPre: 5000,
+      boxCalcMode: 'max', // 'max' | 'sum'
+      selectedBoxes: [1, 2, 3, 4, 5],
+      crushBox: true,
+      pgMode: '10',
+      sgIncludePoint: true
+    };
+
+    const r8 = (n) => Math.round((Number(n) + Number.EPSILON) * 1e8) / 1e8;
+    const fmt = (n, d = 2) => {
+      if (!Number.isFinite(n)) return '∞';
+      if (state.show8Digits) return r8(n).toFixed(8);
+      return r8(n).toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d });
+    };
+    const fmtInt = (n) => Math.round(Number(n)).toLocaleString('ja-JP');
+    const getSellRate = () => (state.starSellDen > 0 ? r8(state.starSellNum / state.starSellDen) : 0);
+
+    // =========================================================================
+    // 3. 計算エンジン（小数点第8位精度）
+    // =========================================================================
+    function getRates() {
+      const bonus1 = r8(POINT_GACHA_BONUS_SUM / 400);
+      const bonus10 = r8(bonus1 * 1.2);
+      const pgTotal1 = r8(POINT_GACHA_BASE_SHARD + bonus1);
+      const pgTotal10 = r8(POINT_GACHA_BASE_SHARD + bonus10);
+      const pgPerPt1 = r8(pgTotal1 / POINT_GACHA_COST);
+      const pgPerPt10 = r8(pgTotal10 / POINT_GACHA_COST);
+
+      const S = r8(SHARD_GACHA_DIRECT_SCORE / SHARD_GACHA_COST);
+      const rNoPt = r8(SHARD_GACHA_DIRECT_SHARD / SHARD_GACHA_COST);
+      const rPt1 = r8((SHARD_GACHA_DIRECT_SHARD + SHARD_GACHA_DIRECT_COIN * pgPerPt1) / SHARD_GACHA_COST);
+      const rPt10 = r8((SHARD_GACHA_DIRECT_SHARD + SHARD_GACHA_DIRECT_COIN * pgPerPt10) / SHARD_GACHA_COST);
+
+      const sgNoPtVal = r8(S / (1 - rNoPt));
+      const sgPt10Val = r8(S / (1 - rPt10));
+      const sgPt1Val = r8(S / (1 - rPt1));
+
+      const activeR = state.sgIncludePoint ? (state.pgMode === '10' ? rPt10 : rPt1) : rNoPt;
+      const activeShardValue = state.sgIncludePoint ? (state.pgMode === '10' ? sgPt10Val : sgPt1Val) : sgNoPtVal;
+      const activePgPerPull = state.pgMode === '10' ? pgTotal10 : pgTotal1;
+      const activePgPerPt = state.pgMode === '10' ? pgPerPt10 : pgPerPt1;
+
+      return { pgTotal1, pgTotal10, S, activeR, activeShardValue, activePgPerPull, activePgPerPt };
+    }
+
+    function calcBoxUnits() {
+      return BOX_DATA.map(b => {
+        let varCoin = 0, score = 0, shard = 0, star = 0;
+        for (const it of b.items) {
+          const p = it.prob / 100;
+          if (it.type === 'coin') varCoin = r8(varCoin + p * it.value);
+          else if (it.type === 'score') score = r8(score + p * it.value);
+          else if (it.type === 'shard') shard = r8(shard + p * it.value);
+          else if (it.type === 'star') star = r8(star + p * it.value);
+        }
+        const varCoinTotal = r8(varCoin * b.rolls);
+        return {
+          box: b.box, reqScore: b.reqScore, rolls: b.rolls, fixedCoin: b.fixedCoin, tickets: b.tickets,
+          varCoin: varCoinTotal, totalCoin: r8(b.fixedCoin + varCoinTotal),
+          score: r8(score * b.rolls), shard: r8(shard * b.rolls), star: r8(star * b.rolls)
+        };
+      });
+    }
+
+    // =========================================================================
+    // 4. UI更新
+    // =========================================================================
+    function updateToggles() {
+      const setBtn = (id, active) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = active
+          ? 'toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-indigo-600 text-white shadow-sm'
+          : 'toggle-btn py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      };
+      setBtn('initDiv10Btn', state.initDiv10);
+      setBtn('initRawBtn', !state.initDiv10);
+      setBtn('sgPtYesBtn', state.sgIncludePoint);
+      setBtn('sgPtNoBtn', !state.sgIncludePoint);
+      setBtn('pg10Btn', state.pgMode === '10');
+      setBtn('pg1Btn', state.pgMode === '1');
+      setBtn('calcModeMaxBtn', state.boxCalcMode === 'max');
+      setBtn('calcModeSumBtn', state.boxCalcMode === 'sum');
+      setBtn('crushYesBtn', state.crushBox);
+      setBtn('crushNoBtn', !state.crushBox);
+      document.getElementById('precisionLabel').textContent = state.show8Digits ? '8桁' : '丸め';
+    }
+
+    function renderBoxCheckboxes() {
+      const wrap = document.getElementById('boxCheckboxes');
+      wrap.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(n => {
+        const checked = state.selectedBoxes.includes(n);
+        return `
+          <label class="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+            checked
+              ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+              : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-500'
+          }">
+            <input type="checkbox" data-box="${n}" ${checked ? 'checked' : ''} class="box-cb accent-indigo-600" />
+            <span>${n}の箱</span>
+          </label>
+        `;
+      }).join('');
+      wrap.querySelectorAll('.box-cb').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const b = Number(cb.dataset.box);
+          if (cb.checked) {
+            if (!state.selectedBoxes.includes(b)) state.selectedBoxes.push(b);
+          } else {
+            state.selectedBoxes = state.selectedBoxes.filter(x => x !== b);
+          }
+          state.selectedBoxes.sort((a, b) => a - b);
+          renderAll();
+        });
+      });
+    }
+
+    function renderAll() {
+      updateToggles();
+      renderBoxCheckboxes();
+
+      const { pgTotal1, pgTotal10, S, activeR, activeShardValue, activePgPerPull, activePgPerPt } = getRates();
+      const boxUnits = calcBoxUnits();
+      const sellRate = getSellRate();
+
+      document.getElementById('globalShardValue').textContent = r8(activeShardValue).toFixed(8);
+      document.getElementById('globalPgValue').textContent = r8(activePgPerPull).toFixed(8);
+      document.getElementById('globalSellRate').textContent = r8(sellRate).toFixed(8);
+
+      // タブ1: 選択箱の試算（売却項目なし）
+      const selectedUnits = boxUnits.filter(b => state.selectedBoxes.includes(b.box));
+      const selLabel = selectedUnits.length ? selectedUnits.map(b => b.box).join('・') + 'の箱' : '未選択';
+      const selCoin = selectedUnits.reduce((s, b) => r8(s + b.totalCoin), 0);
+      const selScore = selectedUnits.reduce((s, b) => r8(s + b.score), 0);
+      const selShard = state.crushBox ? selectedUnits.reduce((s, b) => r8(s + b.shard), 0) : 0;
+      const selStar = selectedUnits.reduce((s, b) => r8(s + b.star), 0);
+
+      const baseReqRaw = selectedUnits.length
+        ? (state.boxCalcMode === 'max'
+            ? Math.max(...selectedUnits.map(b => b.reqScore))
+            : selectedUnits.reduce((s, b) => r8(s + b.reqScore), 0))
+        : 0;
+      const scaleFactor = state.initDiv10 ? 10 : 1;
+      const ownerPreRaw = r8(Math.max(0, state.ownerPre) * scaleFactor);
+      const isOwnerPreExcess = selectedUnits.length > 0 && ownerPreRaw > baseReqRaw;
+      const guestCostRaw = Math.max(1, r8((baseReqRaw - ownerPreRaw) / 10));
+      const returnedRaw = r8(selScore + selCoin * activePgPerPt * activeShardValue + selShard * activeShardValue);
+      const rateRaw = r8(returnedRaw / guestCostRaw);
+      const baseScoreRaw = state.initDiv10 ? state.baseScore * 10 : state.baseScore;
+      const infStarEffRaw = rateRaw < 1 ? r8(((baseScoreRaw / guestCostRaw) * selStar) / (1 - rateRaw)) : Infinity;
+
+      const diff50k = state.ownerPre - 50000;
+      const diff200k = state.ownerPre - 200000;
+      const fmtSigned = (n) => `${n >= 0 ? '+' : ''}${fmtInt(n)}`;
+      const scaleNote = state.initDiv10 ? ` / 元換算: ${fmtInt(ownerPreRaw)}` : '';
+      const excessNote = isOwnerPreExcess ? ' ⚠ 下積み超過（0扱い下限）' : '';
+      const helperEl = document.getElementById('ownerPreHelper');
+      helperEl.textContent = `基準比: 50k ${fmtSigned(diff50k)}, 200k ${fmtSigned(diff200k)} / 負担: ${selectedUnits.length ? fmtInt(guestCostRaw) : '-'}${scaleNote}${excessNote}`;
+      helperEl.className = isOwnerPreExcess
+        ? 'text-[11px] text-rose-600 dark:text-rose-400 font-semibold tabular-nums leading-snug'
+        : 'text-[11px] text-slate-500 dark:text-slate-400 tabular-nums leading-snug';
+
+      document.getElementById('customBoxLabel').textContent = selLabel;
+      document.getElementById('customOwnerPreLabel').textContent = fmtInt(state.ownerPre);
+      document.getElementById('customModeLabel').textContent = state.boxCalcMode === 'max' ? '最大到達スコア - 下積み' : '選択箱合計スコア - 下積み';
+      document.getElementById('customGuestCost').textContent = selectedUnits.length ? fmtInt(guestCostRaw) : '-';
+      document.getElementById('customCoin').textContent = fmt(selCoin, 1);
+      document.getElementById('customScore').textContent = fmt(selScore, 1);
+      document.getElementById('customRate').textContent = selectedUnits.length ? `${(rateRaw * 100).toFixed(2)}%` : '-';
+      document.getElementById('customStar').textContent = fmt(selStar, 2);
+      document.getElementById('customInfEff').textContent = selectedUnits.length ? fmt(infStarEffRaw, 2) : '-';
+
+      // ランキング（基準：通常 50,000 / 下積み 200,000 を参照、15,000スコア基準）
+      const results = BOX_PLANS.map(plan => {
+        const maxBox = boxUnits.find(b => b.box === plan.maxBox);
+        const guestCost = r8((maxBox.reqScore - plan.ownerPre) / 10);
+        const inc = boxUnits.filter(b => b.box <= plan.maxBox);
+        const totalCoin = inc.reduce((s, b) => r8(s + b.totalCoin), 0);
+        const totalScore = inc.reduce((s, b) => r8(s + b.score), 0);
+        const totalBoxShard = state.crushBox ? inc.reduce((s, b) => r8(s + b.shard), 0) : 0;
+        const totalStar = inc.reduce((s, b) => r8(s + b.star), 0);
+        const returned = r8(totalScore + totalCoin * activePgPerPt * activeShardValue + totalBoxShard * activeShardValue);
+        const returnRate = r8(returned / guestCost);
+        const infStarEff = returnRate < 1 ? r8(((15000 / guestCost) * totalStar) / (1 - returnRate)) : Infinity;
+        return { ...plan, guestCost, totalCoin, totalScore, totalBoxShard, totalStar, returnRate, infStarEff };
+      }).sort((a, b) => b.infStarEff - a.infStarEff);
+
+      const maxEff = Math.max(...results.map(r => (Number.isFinite(r.infStarEff) ? r.infStarEff : 0)), 1);
+      if (results.length > 0) {
+        document.getElementById('kpiTopBadge').textContent = `1位: ${results[0].label}（${results[0].mode}） ${fmt(results[0].infStarEff, 2)}`;
+      }
+
+      document.getElementById('rankingTableBody').innerHTML = results.map((r, i) => {
+        const rank = i + 1;
+        const pct = Number.isFinite(r.infStarEff) ? Math.min(100, (r.infStarEff / maxEff) * 100) : 100;
+        const barColor = r.mode === '下積み' ? 'bg-emerald-500' : 'bg-indigo-500';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="py-3 px-4 font-bold">${rank}</td>
+            <td class="py-3 px-4 whitespace-nowrap font-bold">${r.label} <span class="ml-1 text-[11px] font-normal text-slate-500">(${r.mode})</span></td>
+            <td class="py-3 px-4 text-right tabular-nums">${fmtInt(r.guestCost)}</td>
+            <td class="py-3 px-4 text-right tabular-nums">${fmt(r.totalCoin, 1)}</td>
+            <td class="py-3 px-4 text-right tabular-nums">${fmt(r.totalScore, 1)}</td>
+            <td class="py-3 px-4 text-right tabular-nums">${fmt(r.totalBoxShard, 2)}</td>
+            <td class="py-3 px-4 text-right tabular-nums font-semibold">${(r.returnRate * 100).toFixed(2)}%</td>
+            <td class="py-3 px-4 text-right tabular-nums text-amber-600 dark:text-amber-400">${fmt(r.totalStar, 2)}</td>
+            <td class="py-3 px-4 text-right tabular-nums font-extrabold text-indigo-600 dark:text-indigo-400">${fmt(r.infStarEff, 2)}</td>
+            <td class="py-3 px-4"><div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${barColor}" style="width:${pct}%"></div></div></td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('boxDetailTableBody').innerHTML = boxUnits.map(b => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2.5 px-4 font-bold">${b.box}の箱</td>
+          <td class="py-2.5 px-4 text-right tabular-nums">${fmtInt(b.reqScore)}</td>
+          <td class="py-2.5 px-4 text-right tabular-nums">${b.rolls}</td>
+          <td class="py-2.5 px-4 text-right tabular-nums">${fmtInt(b.fixedCoin)}</td>
+          <td class="py-2.5 px-4 text-right tabular-nums font-semibold">${fmt(b.totalCoin, 1)}</td>
+          <td class="py-2.5 px-4 text-right tabular-nums">${fmt(b.score, 1)}</td>
+          <td class="py-2.5 px-4 text-right tabular-nums">${fmt(b.shard, 3)}</td>
+          <td class="py-2.5 px-4 text-right tabular-nums text-amber-600 dark:text-amber-400">${fmt(b.star, 2)}</td>
+          <td class="py-2.5 px-4 text-xs text-slate-500">${b.tickets}</td>
+        </tr>
+      `).join('');
+
+      // タブ2: ポイントガチャ＋所持かけら
+      const pgPoints = Math.max(0, Number(document.getElementById('pgSimPoints').value) || 0);
+      const pgOwnShards = Math.max(0, Number(document.getElementById('pgSimOwnShards').value) || 0);
+      const pgPulls = Math.floor(pgPoints / POINT_GACHA_COST);
+      const pgEarnedShards = r8(pgPulls * activePgPerPull);
+      const pgTotalShards = r8(pgEarnedShards + pgOwnShards);
+      const pgFinalScore = r8(pgTotalShards * activeShardValue);
+      const pgFinalStarSell = r8(pgFinalScore * sellRate);
+
+      document.getElementById('pgPullsCount').textContent = `${fmtInt(pgPulls)} 回`;
+      document.getElementById('pgEarnedShards').textContent = `${fmt(pgEarnedShards, 2)} かけら`;
+      document.getElementById('pgOwnShardsDisp').textContent = `${fmt(pgOwnShards, 2)} かけら`;
+      document.getElementById('pgTotalShards').textContent = `${fmt(pgTotalShards, 2)} かけら`;
+      document.getElementById('pgFinalScore').textContent = `${fmt(pgFinalScore, 1)} スコア`;
+      document.getElementById('pgFinalStarSell').textContent = `${fmt(pgFinalStarSell, 1)} 星粒`;
+      document.getElementById('pg10Total').textContent = `${r8(pgTotal10).toFixed(8)} かけら/回`;
+      document.getElementById('pg1Total').textContent = `${r8(pgTotal1).toFixed(8)} かけら/回`;
+
+      // タブ3: かけらガチャ（単独）
+      const sgShards = Math.max(0, Number(document.getElementById('sgSimShards').value) || 0);
+      const sgTotalScore = r8(sgShards * activeShardValue);
+      const sgStarSell = r8(sgTotalScore * sellRate);
+      document.getElementById('sgSVal').textContent = r8(S).toFixed(8);
+      document.getElementById('sgRVal').textContent = r8(activeR).toFixed(8);
+      document.getElementById('sgUnitVal').textContent = r8(activeShardValue).toFixed(8);
+      document.getElementById('sgTotalScore').textContent = `${fmt(sgTotalScore, 1)} スコア`;
+      document.getElementById('sgStarSell').textContent = `${fmt(sgStarSell, 1)} 星粒`;
+
+      // タブ4: クランガチャ＆バブルガチャ（統合）
+      const clanPulls = Math.max(0, Number(document.getElementById('clanPullsInput').value) || 0);
+      const clanUnit = r8(CLAN_DIRECT_SCORE + CLAN_DIRECT_SHARD * activeShardValue);
+      const clanScore = r8(clanUnit * clanPulls);
+      const clanStarSell = r8(clanScore * sellRate);
+
+      const bubblePulls = Math.max(0, Number(document.getElementById('bubblePullsInput').value) || 0);
+      const bubbleShardScoreUnit = r8(BUBBLE_DIRECT_SHARD * activeShardValue);
+      const bubbleUnit = r8(BUBBLE_DIRECT_SCORE + bubbleShardScoreUnit);
+      const bubbleScore = r8(bubbleUnit * bubblePulls);
+      const bubbleStarSell = r8(bubbleScore * sellRate);
+
+      document.getElementById('clanUnitVal').textContent = `${fmt(clanUnit, 2)} スコア`;
+      document.getElementById('clanFundVal').textContent = `${fmt(CLAN_DIRECT_FUND * clanPulls, 2)} 資金`;
+      document.getElementById('clanScoreVal').textContent = `${fmt(clanScore, 1)} スコア`;
+      document.getElementById('clanStarSellVal').textContent = `${fmt(clanStarSell, 1)} 星粒`;
+
+      document.getElementById('bubbleUnitVal').textContent = `${fmt(bubbleUnit, 2)} スコア`;
+      document.getElementById('bubbleBreakdownVal').textContent = `${fmt(BUBBLE_DIRECT_SCORE * bubblePulls, 1)} / ${fmt(bubbleShardScoreUnit * bubblePulls, 1)}`;
+      document.getElementById('bubbleScoreVal').textContent = `${fmt(bubbleScore, 1)} スコア`;
+      document.getElementById('bubbleStarSellVal').textContent = `${fmt(bubbleStarSell, 1)} 星粒`;
+
+      document.getElementById('cbCombinedScore').textContent = `${fmt(r8(clanScore + bubbleScore), 1)} スコア`;
+      document.getElementById('cbCombinedStarSell').textContent = `${fmt(r8(clanStarSell + bubbleStarSell), 1)} 星粒`;
+    }
+
+    // =========================================================================
+    // 5. イベント設定
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = btn.dataset.tab === tabId
+          ? 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-indigo-600 text-white shadow-sm'
+          : 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800';
+      });
+    }
+
+    function applyInitPreset(div10) {
+      state.initDiv10 = div10;
+      const f = div10 ? 0.1 : 1;
+      state.starSellNum = r8(80 * f);
+      state.starSellDen = Math.round(15000 * f);
+      state.baseScore = Math.round(15000 * f);
+      state.ownerPre = Math.round(50000 * f);
+      document.getElementById('starSellNumInput').value = state.starSellNum;
+      document.getElementById('starSellDenInput').value = state.starSellDen;
+      document.getElementById('baseScoreInput').value = state.baseScore;
+      document.getElementById('ownerPreInput').value = state.ownerPre;
+      renderAll();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      switchTab('box');
+
+      document.getElementById('themeToggle').addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+      document.getElementById('precisionToggle').addEventListener('click', () => {
+        state.show8Digits = !state.show8Digits;
+        renderAll();
+      });
+
+      document.getElementById('initDiv10Btn').addEventListener('click', () => applyInitPreset(true));
+      document.getElementById('initRawBtn').addEventListener('click', () => applyInitPreset(false));
+
+      document.getElementById('starSellNumInput').addEventListener('input', e => { state.starSellNum = Math.max(0, Number(e.target.value) || 0); renderAll(); });
+      document.getElementById('starSellDenInput').addEventListener('input', e => { state.starSellDen = Math.max(1, Number(e.target.value) || 1500); renderAll(); });
+      document.getElementById('baseScoreInput').addEventListener('input', e => { state.baseScore = Math.max(1, Number(e.target.value) || 1500); renderAll(); });
+      document.getElementById('ownerPreInput').addEventListener('input', e => {
+        const raw = Number(e.target.value);
+        state.ownerPre = Number.isFinite(raw) && raw >= 0 ? raw : 0;
+        renderAll();
+      });
+      document.getElementById('ownerPreResetBtn').addEventListener('click', () => {
+        const resetVal = state.initDiv10 ? 5000 : 50000;
+        state.ownerPre = resetVal;
+        document.getElementById('ownerPreInput').value = resetVal;
+        renderAll();
+      });
+      document.querySelectorAll('.pre-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = Math.max(0, Number(btn.dataset.prePreset) || 0);
+          state.ownerPre = val;
+          document.getElementById('ownerPreInput').value = val;
+          renderAll();
+        });
+      });
+
+      document.getElementById('sgPtYesBtn').addEventListener('click', () => { state.sgIncludePoint = true; renderAll(); });
+      document.getElementById('sgPtNoBtn').addEventListener('click', () => { state.sgIncludePoint = false; renderAll(); });
+      document.getElementById('pg10Btn').addEventListener('click', () => { state.pgMode = '10'; renderAll(); });
+      document.getElementById('pg1Btn').addEventListener('click', () => { state.pgMode = '1'; renderAll(); });
+      document.getElementById('calcModeMaxBtn').addEventListener('click', () => { state.boxCalcMode = 'max'; renderAll(); });
+      document.getElementById('calcModeSumBtn').addEventListener('click', () => { state.boxCalcMode = 'sum'; renderAll(); });
+      document.getElementById('crushYesBtn').addEventListener('click', () => { state.crushBox = true; renderAll(); });
+      document.getElementById('crushNoBtn').addEventListener('click', () => { state.crushBox = false; renderAll(); });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedBoxes = btn.dataset.preset.split(',').map(Number);
+          renderAll();
+        });
+      });
+
+      ['pgSimPoints', 'pgSimOwnShards', 'sgSimShards', 'clanPullsInput', 'bubblePullsInput'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderAll);
+      });
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
